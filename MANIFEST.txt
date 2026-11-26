@@ -1,10 +1,9 @@
 # RGB-T PF-RPN (CM-SIA v2) release manifest
-# total files: 62
+# total files: 61
 
          125  .gitignore
        10955  LICENSE
-        5497  README.md
-     4398651  assets/failure_cases.png
+        6259  README.md
       154645  assets/fig1_architecture.png
       133917  assets/gate_interpretability.png
      3810399  assets/qualitative_results.png
@@ -63,4 +62,4 @@
         3053  tools/m3fd_daynight_split.py
         4038  tools/rgbt_gate_stats.py
         4106  tools/stratified_ar.py
-    16658751  (total bytes)
+    12260862  (total bytes)

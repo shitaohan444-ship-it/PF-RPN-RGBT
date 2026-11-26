@@ -29,7 +29,7 @@ PF-RPN — a prompt-free universal region proposal network.
   saturation that post-GN statistics suffer from. The per-pixel spatial
   gate keeps a **strictly convex** combination
   ($W_{rgb} + W_{tir} = 1$) inside the feature convex hull, boosting
-  small-object recall to **AR_s@100 = 0.449** (**+3.7 pp** over the
+  small-object recall to **AR<sub>s</sub>@100 = 0.449** (**+3.7 pp** over the
   averaging baseline). The gate adapts autonomously: mean $W_{rgb}$ of
   the shallowest level drops from **0.583 (day)** to **0.303 (night)**
   on M3FD, settles at **0.141** (std **0.010**) under FLIR parallax,
@@ -47,17 +47,17 @@ MoE router before expert top-k.
 
 ## Results at a Glance
 
-AR@900, mean over IoU 0.5:0.95 (Top-900 proposals, 6-epoch fine-tuning
-protocol; zero-shot means no fine-tuning on the target dataset):
+AR@100 / AR@900, mean over IoU 0.5:0.95 (6-epoch fine-tuning protocol;
+zero-shot means no fine-tuning on the target dataset):
 
 | Scenario | CM-SIA v2 (ours) | avg fusion | A0 zero-shot (RGB) |
 |---|---|---|---|
-| M3FD val (in-domain) | **0.742** | 0.739 | 0.542 |
-| M3FD night subset | **0.718** | 0.713 | 0.436 |
-| LLVIP test (zero-shot) | **0.779** | 0.777 | 0.645 |
-| FLIR val (in-domain) | **0.696** | 0.672 | 0.486 |
+| M3FD val (in-domain) | **0.727 / 0.742** | 0.716 / 0.739 | 0.512 / 0.542 |
+| M3FD night subset | **0.699 / 0.718** | 0.682 / 0.713 | 0.395 / 0.436 |
+| LLVIP test (zero-shot) | **0.760 / 0.779** | 0.750 / 0.777 | 0.604 / 0.645 |
+| FLIR val (in-domain) | **0.678 / 0.696** | 0.648 / 0.672 | 0.451 / 0.486 |
 
-The CM-SIA v2 also surpasses the official Grounding DINO Swin-B
+CM-SIA v2 also surpasses the official Grounding DINO Swin-B
 zero-shot baseline on every benchmark (M3FD 0.742 vs. 0.509 RGB / 0.584
 TIR; LLVIP 0.779 vs. 0.591 RGB / 0.708 TIR; FLIR 0.696 vs. 0.453 RGB /
 0.597 TIR).
@@ -84,11 +84,6 @@ visible.*
 zero-shot RGB model on M3FD night, LLVIP night and FLIR scenes. Green:
 matched proposals; red dashed: missed GT; faint: remaining proposals —
 ours recovers small and low-light targets both baselines miss.*
-
-![Failure cases](./assets/failure_cases.png)
-
-*Diagnostic failure-case study (extreme small/far or heavily overlapped
-targets), included for a complete view of proposal behaviour.*
 
 ## Environment, Data & Usage
 
@@ -136,7 +131,7 @@ Apache License 2.0. See [LICENSE](./LICENSE).
   title={Prompt-Free All-Weather Universal Region Proposal: Physical
          Illumination-Aware Convex Gating for RGB-Thermal Fusion},
   author={Han, Shitao and Zhang, Qiaosheng},
-  journal={TBD},
+  journal={Under review},
   year={2026}
 }
 ```
