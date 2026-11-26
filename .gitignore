@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.pth
+*.ckpt
+*.pkl
+*.pickle
+*.log
+data/
+logs/
+work_dirs/
+checkpoints/
+outputs/
+.DS_Store
