@@ -1,128 +1,127 @@
-# RGB-T PF-RPN: Prompt-Free Region Proposal Network for RGB-Thermal Object Detection
+# Prompt-Free All-Weather Universal Region Proposal: Physical Illumination-Aware Convex Gating for RGB-Thermal Fusion
 
-Official code release of the paper **RGB-T PF-RPN (CM-SIA v2)** — a
-prompt-free universal region proposal network extended to paired
-RGB-Thermal inputs with Cross-Modal Sparse Interaction (CM-SIA v2).
+**Shitao Han, Qiaosheng Zhang** — Jiangsu Ocean University
 
-## Overview
+Official code release of the paper. This repository ships the RGB-T
+extension (**CM-SIA v2**) of PF-RPN — a prompt-free universal region
+proposal network for paired visible + infrared images.
 
-- **Base codebase**: [PF-RPN](https://github.com/tangqh03/PF-RPN)
-  (commit `2cc1085`) built on mmdetection 3.3.0. This repository ships the
-  RGB-T extension only; install the base codebase first and drop the files
-  under `mmdet/` into the corresponding package paths.
-- **Extension**: `RGBTPFRPN` — a shared frozen Swin-B trunk processes both
-  modalities; CM-SIA v2 fuses them with illumination-aware level gates
-  (fed by 6-dim physical statistics), per-pixel spatial convex gates, and a
-  cross-modal residual injected into the SIA MoE router before expert
-  top-k selection. All new parameters are zero-initialized (bit-exact
-  equivalence with naive averaging at step 0).
-- **Headline results** (AR@900, IoU 0.5:0.95, 6-epoch fine-tuning
-  protocol): M3FD val **0.742** (vs avg 0.739, best single-modal 0.686);
-  LLVIP test zero-shot **0.779**; FLIR Aligned val in-domain **0.696**
-  (vs avg 0.672) with the L0 gate suppressing parallax RGB to W_rgb=0.14.
+## Overview & Architecture
 
-## Repository layout
+- **Base**: [PF-RPN](https://github.com/tangqh03/PF-RPN) (commit
+  `2cc1085`) on mmdetection 3.3.0. Only the four files under `mmdet/`
+  are added on top of that codebase; nothing existing is modified.
+- **CM-SIA v2** fuses the two modalities after a shared **frozen Swin-B
+  trunk** with:
+  1. an **illumination-aware level gate** fed by 6-dim *Pre-GN physical
+     statistics* (per-image brightness / contrast / gradient energy of
+     both modalities), breaking the brightness blindness of post-GN
+     statistics;
+  2. a lightweight **per-pixel spatial gate** that yields a **strictly
+     convex** combination ($W_{rgb} + W_{tir} = 1$) at every feature
+     location — suppressing parallax / glare / noise regions locally;
+  3. a **cross-modal residual injected into the SIA MoE router before
+     expert top-k**, steering pseudo-text expert selection.
+- All new parameters are **zero-initialized**: at step 0 the model is
+  bit-exactly equivalent to naive 50/50 averaging, so fine-tuning starts
+  from the official PF-RPN checkpoint with zero perturbation.
+- **Added parameters: 0.140 M**. Training peak VRAM drops from
+  **7.74 GB → 4.44 GB** (frozen trunk), inference 1.04 GB, 350 ms/image
+  on an RTX 3090 (batch size 1, 1024×768).
 
-- `mmdet/` — drop-in files for the PF-RPN (2cc1085) codebase:
-  `models/detectors/rgbt_pf_rpn.py`,
-  `models/data_preprocessors/data_preprocessor_rgbt.py`,
-  `datasets/transforms/loading_rgbt.py`, `engine/hooks/rgbt_freeze_hook.py`
-- `configs/pf-rpn/RGBT/` — training/evaluation configs for every
-  experiment in the paper: M3FD 6ep baselines (avg / CM-SIA v1 / CM-SIA
-  v2), single-modal baselines, FLIR Aligned in-domain runs, the four
-  component ablations, and all zero-shot evaluation configs.
-- `tools/` — fine-grained AR analysis (`ar_fine_analysis.py`), day/night
-  stratification (`m3fd_daynight_split.py`, `stratified_ar.py`), gate
-  statistics (`rgbt_gate_stats.py`), FLIR train-set conversion
-  (`flir_make_train_oneclass.py`), efficiency benchmark
-  (`bench_efficiency.py`), and the Grounding DINO zero-shot baseline
-  (`gdino/`).
-- `tests/` — pipeline alignment and ablation-switch unit tests.
-- `assets/` — architecture figure.
+![Architecture Overview](./assets/fig1_architecture.png)
 
-## Requirements
+## Results at a Glance
 
-- Python 3.10, PyTorch 2.1 (CUDA 11.8), mmcv 2.1.0, mmengine 0.10.7
-- mmdetection 3.3.0 + the official PF-RPN codebase (commit `2cc1085`)
-- `pycocotools`, `matplotlib` (analysis only), `transformers` (Grounding
-  DINO baseline only)
+AR@900 (mean over IoU 0.5:0.95, Top-900 proposals, 6-epoch fine-tuning
+protocol):
 
-## Installation
+| Scenario | CM-SIA v2 (ours) | avg fusion | best single-modal | A0 zero-shot |
+|---|---|---|---|---|
+| M3FD val (in-domain) | **0.742** | 0.739 | 0.686 (TIR) | 0.684 |
+| LLVIP test (zero-shot) | **0.779** | 0.777 | 0.778 (TIR) | 0.746 |
+| FLIR val (in-domain) | **0.696** | 0.672 | 0.702 (TIR) | 0.623 (TIR) |
 
-1. Install the PF-RPN codebase (mmdetection 3.3.0 with the PF-RPN
-   detector/head, commit `2cc1085`).
-2. Copy the four files under `mmdet/` into the same package paths of that
-   installation (they only ADD new modules; nothing existing is modified).
-3. `pip install pycocotools matplotlib`
+- **Day → night adaptation (M3FD)**: mean $W_{rgb}$ of the shallowest
+  level shifts from **0.583 (day) → 0.303 (night)** — the gate
+  autonomously leans on thermal at night.
+- **Parallax suppression (FLIR)**: the trained L0 gate settles at
+  $W_{rgb} = 0.141$ (std 0.010) — dataset-wide suppression of the
+  misaligned visible low-level signal.
+- **Component ablation**: removing the spatial gate costs −0.011 AR@900
+  and −0.026 small-object AR on M3FD; removing the Pre-GN physical
+  statistics saturates the L2 gate at $W_{rgb}=1.000$ (std ≈ 0).
 
-## Data preparation
+### Qualitative results
 
-Place the datasets under `data/rgbt/`:
+![Gate interpretability](./assets/gate_interpretability.png)
 
-- **M3FD**: `vi/` + `ir/` (4200 paired images)
-- **LLVIP**: `visible/` + `infrared/` (official test split, 3463 pairs)
-- **FLIR Aligned**: `visible/{train,test}` + `thermal/{train,test}`
-  (4129 train / 1013 val pairs)
+*Left: mean per-level $W_{rgb}$ across M3FD day/night, LLVIP night and
+FLIR (parallax). Right: removing the Pre-GN statistics degenerates the
+L2 gate to a constant.*
 
-Build one-class COCO annotations (`category_id=1`, name `object`):
+![Spatial gate heatmaps](./assets/spatial_gate_heatmaps.png)
 
-- M3FD / LLVIP: use your preferred converter (single-class COCO).
-- FLIR train: `python tools/flir_make_train_oneclass.py --write` — reads
-  the official `coco_annotations/train.json`, validates 1:1 pair
-  alignment, per-pair resolution equality and box bounds, and writes
-  `annotations/flir_train_oneclass.json`.
+*Spatial $W_{tir}$ heatmaps (L0/L2) over representative day, dark-night,
+haze, LLVIP-night and FLIR-parallax scenes — warm regions are handled by
+thermal.*
 
-## Training (6-epoch protocol)
+![Qualitative proposals](./assets/qualitative_results.png)
 
-All runs share one protocol: seed 42, batch size 2, FP32, 6 epochs,
-AdamW lr 1e-4, 100-iteration linear warmup, MultiStepLR decay x0.1 at
-epoch 5, frozen Swin-B + neck, `cmm_*` lr_mult 5.0 (v2/v1), A0 hot-start
-(set `load_from` in the config to your PF-RPN checkpoint).
+*Top-30 proposals: CM-SIA v2 vs avg vs RGB-only zero-shot across M3FD
+night, LLVIP night and FLIR scenes. Green: matched, red dashed: missed
+GT, faint: other proposals.*
 
-- M3FD: `m3fd_avg_6ep.py`, `m3fd_cmsia_6ep.py`, `m3fd_cmsia_v2_6ep.py`
-- Single-modal: `m3fd_rgb_only_6ep.py`, `m3fd_tir_only_6ep.py`
-- FLIR: `flir_avg_6ep.py`, `flir_cmsia_v2_6ep.py`, `flir_tir_only_6ep.py`
-- Ablations: `m3fd_v2_no_phys_6ep.py` / `..._no_spatial_6ep.py` /
-  `..._no_ctx_6ep.py` / `..._no_moddrop_6ep.py`
+![Failure cases](./assets/failure_cases.png)
 
-## Evaluation
+*Remaining failure modes (extreme small/far targets, heavy overlap).*
 
-```bash
-python tools/test.py <config> <checkpoint> --out results.pkl
-python tools/ar_fine_analysis.py --ann <val.json> --name MODEL results.pkl
-```
+## Environment, Data & Usage
 
-- Day/night stratification: `tools/m3fd_daynight_split.py` then
-  `tools/stratified_ar.py`
-- Gate statistics: `tools/rgbt_gate_stats.py --config ... --checkpoint ...
-  --dataset {m3fd_val,llvip_test,flir_val} [--subset-file night.txt]`
-- Efficiency: `tools/bench_efficiency.py`
+**Environment**: Python 3.10 · PyTorch 2.1 (CUDA 11.8) · mmcv 2.1.0 ·
+mmengine 0.10.7 · mmdetection 3.3.0 + PF-RPN (commit `2cc1085`) ·
+pycocotools · matplotlib (analysis only) · transformers (Grounding DINO
+baseline only).
 
-## Grounding DINO zero-shot baseline
+**Installation**: install the PF-RPN codebase, then copy the four files
+under `mmdet/` into the same package paths (they only add new modules).
 
-Uses the stock mmdet 3.3.0 package (isolated install, no PF-RPN fork):
+**Data**: place M3FD, LLVIP and FLIR Aligned under `data/rgbt/`
+(see `tools/flir_make_train_oneclass.py` for the FLIR one-class COCO
+conversion with alignment / resolution / bounds validation). Datasets
+are not distributed in this repository.
 
-```bash
-pip install mmdet==3.3.0 transformers
-python tools/gdino/make_configs.py \
-    --stock-cfg <mmdet>/configs/grounding_dino/grounding_dino_swin-b_pretrain_mixeddata.py \
-    --ckpt /path/to/groundingdino_swinb_cogcoor_mmdet-55949c9c.pth \
-    --data-root /path/to/dataset
-python tools/gdino/run_gdino_eval.py tools/gdino/gdino_m3fd_rgb.py \
-    --out gdino_m3fd_rgb.pkl
-```
+**Training (6-epoch protocol, identical for every run)**: seed 42,
+batch size 2, FP32, AdamW lr 1e-4, 100-iteration warmup, MultiStepLR
+×0.1 at epoch 5, frozen Swin-B + neck, `cmm_*` lr_mult 5.0, hot-started
+from the official PF-RPN checkpoint. Configs for every experiment in
+the paper live in `configs/pf-rpn/RGBT/` (M3FD baselines, single-modal
+runs, FLIR in-domain runs, the four component ablations, and all
+zero-shot evaluation configs).
+
+**Evaluation**: `tools/test.py` + `tools/ar_fine_analysis.py`
+(fine-grained AR@10/30/100/300/900), `tools/stratified_ar.py` and
+`tools/m3fd_daynight_split.py` (day/night stratification),
+`tools/rgbt_gate_stats.py` (gate statistics), `tools/bench_efficiency.py`
+(efficiency table), `tools/gdino/` (official Grounding DINO zero-shot
+baseline). See `tests/` for the pipeline / equivalence / ablation-switch
+unit tests.
+
+**Weights**: training checkpoints and the prediction files used in the
+paper tables will be released in this repository upon acceptance.
 
 ## License
 
-Apache License 2.0 (same as mmdetection). See `LICENSE`.
+Apache License 2.0. See [LICENSE](./LICENSE).
 
 ## Citation
 
 ```bibtex
-@article{rgb_t_pf_rpn,
-  title={TODO},
-  author={TODO},
-  journal={TODO},
+@article{han2026pf_rpn_rgbt,
+  title={Prompt-Free All-Weather Universal Region Proposal: Physical
+         Illumination-Aware Convex Gating for RGB-Thermal Fusion},
+  author={Han, Shitao and Zhang, Qiaosheng},
+  journal={TBD},
   year={2026}
 }
 ```
