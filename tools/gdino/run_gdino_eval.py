@@ -6,7 +6,7 @@ cfg.load_from, run test, optionally dump the results pkl.
 
 Run from this workdir with the STOCK mmdet python and NO PYTHONPATH to the
 fork repo, e.g. (cwd = rgbt_dev root so relative data paths resolve):
-    env -u PYTHONPATH /home/user/miniconda3/envs/pf_rpn/bin/python \
+    env -u PYTHONPATH python \
         tools/gdino/run_gdino_eval.py tools/gdino/gdino_m3fd_rgb.py \
         --out work_dirs/eval_pkls/gdino_m3fd_rgb.pkl
 """

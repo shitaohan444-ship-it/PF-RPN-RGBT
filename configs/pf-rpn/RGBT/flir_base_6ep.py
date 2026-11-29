@@ -171,7 +171,7 @@ train_cfg = dict(
     val_interval=1)
 randomness = dict(seed=42)
 
-load_from = ('/path/to/pf_rpn_workspace/checkpoints/a0_run/'
+load_from = ('checkpoints/a0_run/'
              'a0_run/best_coco_bbox_AR@1000_epoch_3.pth')
 
 work_dir = 'work_dirs/rgbt/flir_base_6ep'

@@ -6,7 +6,7 @@ Usage (stock python, cwd anywhere):
         --stock-cfg <abs path to site-packages mmdet
                       grounding_dino_swin-b_pretrain_mixeddata.py> \
         --ckpt <abs path to groundingdino_swinb_cogcoor_mmdet-55949c9c.pth> \
-        --data-root /path/to/rgbt_pf_rpn_repo/data/rgbt
+        --data-root data/rgbt
         [--out-dir .]
 
 Writes gdino_m3fd_rgb.py, gdino_m3fd_tir.py, gdino_llvip_rgb.py,

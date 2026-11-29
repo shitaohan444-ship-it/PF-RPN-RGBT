@@ -31,7 +31,7 @@ from mmdet.structures import DetDataSample
 
 DefaultScope.get_instance('single-stream-test', scope_name='mmdet')
 
-A0_CKPT = ('/path/to/pf_rpn_workspace/checkpoints/a0_run/'
+A0_CKPT = ('checkpoints/a0_run/'
            'a0_run/best_coco_bbox_AR@1000_epoch_3.pth')
 
 

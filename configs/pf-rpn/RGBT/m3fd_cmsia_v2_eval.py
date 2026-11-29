@@ -58,7 +58,7 @@ val_evaluator = dict(
     backend_args=None)
 test_evaluator = val_evaluator
 
-load_from = ('/path/to/pf_rpn_workspace/checkpoints/a0_run/'
+load_from = ('checkpoints/a0_run/'
              'a0_run/best_coco_bbox_AR@1000_epoch_3.pth')
 
 work_dir = 'work_dirs/rgbt/m3fd_cmsia_v2_eval'

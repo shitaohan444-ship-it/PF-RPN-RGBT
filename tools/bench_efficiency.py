@@ -8,7 +8,7 @@ replicated exactly), training peak VRAM (parsed from existing train logs),
 inference peak VRAM (torch.cuda.max_memory_allocated during timed loop),
 avg latency and FPS.
 
-Writes /path/to/rgbt_pf_rpn_repo/paper_assets/table5_efficiency.{json,md}
+Writes paper_assets/table5_efficiency.{json,md}
 """
 import contextlib
 import io
@@ -35,14 +35,14 @@ from mmdet.structures import DetDataSample
 
 DefaultScope.get_instance('bench-eff', scope_name='mmdet')
 
-OUT_DIR = '/path/to/rgbt_pf_rpn_repo/paper_assets'
-A0_CKPT = ('/path/to/pf_rpn_workspace/checkpoints/a0_run/'
+OUT_DIR = 'paper_assets'
+A0_CKPT = ('checkpoints/a0_run/'
            'a0_run/best_coco_bbox_AR@1000_epoch_3.pth')
 
 SPECS = [
     # name, config, ckpt, n_channels, train-log, rgb_t freeze hook?
     ('A0 (PF-RPN, RGB)', 'configs/pf-rpn/pf-rpn_coco-imagenet.py',
-     A0_CKPT, 3, '/path/to/pf_rpn_workspace/experiments/a0_run/'
+     A0_CKPT, 3, 'experiments/a0_run/'
      'train.log', False),
     ('Run A (avg)', 'configs/pf-rpn/RGBT/m3fd_avg_6ep.py',
      'checkpoints/rgbt_m3fd_avg_6ep/m3fd_avg_6ep/'
